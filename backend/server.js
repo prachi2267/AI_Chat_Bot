@@ -12,6 +12,8 @@ dotenv.config();
 connectDB();
 
 const app = express();
+app.set('trust proxy', 1); // Render proxy ke liye zaroori
+
 const server = http.createServer(app);
 
 const io = new Server(server, {
@@ -46,6 +48,10 @@ io.on('connection', (socket) => {
   socket.on('send_message', async ({ userId, message, chatId, category = 'general' }) => {
     try {
       if (!message || !message.trim()) return;
+      if (!userId) {
+        socket.emit('chat_error', { message: 'User ID missing. Please log in again.' });
+        return;
+      }
 
       socket.emit('ai_typing', true);
 
@@ -78,8 +84,9 @@ io.on('connection', (socket) => {
         messages: chat.messages,
       });
     } catch (error) {
+      console.error('Socket send_message error:', error);
       socket.emit('ai_typing', false);
-      socket.emit('chat_error', { message: error.message });
+      socket.emit('chat_error', { message: error.message || 'Failed to generate AI reply' });
     }
   });
 
