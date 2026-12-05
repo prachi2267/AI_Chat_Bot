@@ -67,9 +67,14 @@ export default function ChatPage() {
 
     fetchHistory();
 
-    // Connect Socket.io (supports both Local & Render Live URL)
-    const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000');
+    const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000', {
+      transports: ['websocket', 'polling'],
+    });
     socketRef.current = socket;
+
+    socket.on('connect_error', (err) => {
+      console.error('Socket connect_error:', err.message);
+    });
 
     socket.on('ai_typing', (status: boolean) => {
       setLoading(status);
@@ -82,6 +87,7 @@ export default function ChatPage() {
     });
 
     socket.on('chat_error', (err) => {
+      setLoading(false);
       setMessages((prev) => [
         ...prev,
         { sender: 'ai', text: err.message || 'Error: AI response nahi mil paya.' },
@@ -133,20 +139,46 @@ export default function ChatPage() {
 
     const userText = input.trim();
     const userStr = localStorage.getItem('user');
-    const userObj = userStr ? JSON.parse(userStr) : null;
+    let userObj: any = null;
+    try {
+      userObj = userStr ? JSON.parse(userStr) : null;
+    } catch {
+      userObj = null;
+    }
+
     const userId = userObj?._id || userObj?.id;
 
     setInput('');
     setMessages((prev) => [...prev, { sender: 'user', text: userText }]);
 
-    if (socketRef.current && userId) {
-      socketRef.current.emit('send_message', {
-        userId,
-        message: userText,
-        chatId: activeChatId,
-        category,
-      });
+    if (!userId) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: 'ai',
+          text: 'User ID nahi mili. Kripya Logout karke dobara Login karein.',
+        },
+      ]);
+      return;
     }
+
+    if (!socketRef.current || !socketRef.current.connected) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: 'ai',
+          text: 'Server socket se connection nahi ban paaya. Kripya page refresh karein.',
+        },
+      ]);
+      return;
+    }
+
+    socketRef.current.emit('send_message', {
+      userId,
+      message: userText,
+      chatId: activeChatId,
+      category,
+    });
   };
 
   const handleLogout = () => {

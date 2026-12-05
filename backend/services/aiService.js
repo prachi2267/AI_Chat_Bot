@@ -1,11 +1,16 @@
-const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const generateAIReply = async (prompt, category = 'general') => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is missing in .env');
+    throw new Error('GEMINI_API_KEY is missing in environment variables');
   }
 
   const systemInstruction = `You are a helpful AI assistant. Respond in a ${category} tone.`;
@@ -37,7 +42,8 @@ const generateAIReply = async (prompt, category = 'general') => {
           return reply || 'No response generated.';
         }
 
-        lastError = data.error?.message || `HTTP ${response.status}`;
+        lastError = data.error?.message || `HTTP ${response.status} (${model})`;
+        console.warn(`Gemini model ${model} failed (attempt ${attempt}):`, lastError);
 
         if (response.status === 503 || response.status === 429) {
           await sleep(1000);
@@ -45,7 +51,8 @@ const generateAIReply = async (prompt, category = 'general') => {
         }
         break;
       } catch (err) {
-        lastError = err.message;
+        lastError = err.message || `Network error with ${model}`;
+        console.warn(`Gemini model ${model} error (attempt ${attempt}):`, lastError);
       }
     }
   }
