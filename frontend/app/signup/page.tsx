@@ -15,16 +15,8 @@ export default function SignupPage() {
     setError('');
     setLoading(true);
     try {
-      const { data } = await API.post('/auth/register', formData);
-      localStorage.setItem('token', data.token);
-      const userData = data.user || {
-        _id: data._id,
-        name: data.name,
-        email: data.email,
-        preferences: data.preferences,
-      };
-      localStorage.setItem('user', JSON.stringify(userData));
-      router.push('/');
+      await API.post('/auth/register', formData);
+      router.push('/login');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Registration failed!');
     } finally {
@@ -64,7 +56,7 @@ export default function SignupPage() {
             disabled={loading}
             className="w-full py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition"
           >
-            {loading ? 'Creating account...' : 'Sign Up'}
+            {loading ? 'Creating Account...' : 'Sign Up'}
           </button>
         </form>
         <p className="text-center text-gray-400 text-sm mt-4">

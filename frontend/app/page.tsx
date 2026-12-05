@@ -240,12 +240,16 @@ export default function ChatPage() {
   };
 
   return (
-    <div className={`flex h-screen ${darkMode ? 'bg-gray-950 text-white' : 'bg-gray-100 text-gray-900'}`}>
+    <div
+      className={`flex h-screen w-full overflow-x-hidden ${
+        darkMode ? 'bg-gray-950 text-white' : 'bg-gray-100 text-gray-900'
+      }`}
+    >
       {/* Left Sidebar - Chat History */}
       <aside
         className={`${
           sidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex' : 'hidden'
-        } md:static md:flex flex-col w-64 border-r p-4 ${
+        } md:static md:flex flex-col w-64 shrink-0 border-r p-4 ${
           darkMode ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200'
         }`}
       >
@@ -305,16 +309,16 @@ export default function ChatPage() {
       </aside>
 
       {/* Main Chat Area */}
-      <div className="flex flex-col flex-1">
+      <div className="flex flex-col flex-1 min-w-0">
         <header
-          className={`flex items-center justify-between px-4 md:px-6 py-4 border-b ${
+          className={`flex flex-wrap items-center justify-between gap-2 px-3 md:px-6 py-3 md:py-4 border-b ${
             darkMode ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200'
           }`}
         >
-          <div className="flex items-center gap-2 md:gap-3">
+          <div className="flex items-center gap-2 md:gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className={`md:hidden px-2.5 py-1.5 text-xs rounded-lg border ${
+              className={`md:hidden px-2.5 py-1.5 text-xs rounded-lg border shrink-0 ${
                 darkMode ? 'border-gray-700 text-gray-200' : 'border-gray-300 text-gray-800'
               }`}
             >
@@ -323,14 +327,14 @@ export default function ChatPage() {
             <h1
               onClick={handleRenameBot}
               title="Click to rename bot"
-              className="text-lg md:text-xl font-bold text-blue-500 cursor-pointer hover:underline"
+              className="text-base md:text-xl font-bold text-blue-500 cursor-pointer hover:underline truncate"
             >
               {botName}
             </h1>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className={`border text-xs rounded-lg px-2.5 py-1.5 focus:outline-none ${
+              className={`border text-xs rounded-lg px-2 py-1.5 focus:outline-none shrink-0 ${
                 darkMode
                   ? 'bg-gray-800 border-gray-700 text-gray-200'
                   : 'bg-gray-100 border-gray-300 text-gray-800'
@@ -343,10 +347,10 @@ export default function ChatPage() {
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className={`px-3 py-1.5 text-xs rounded-lg border transition ${
+              className={`px-2.5 md:px-3 py-1.5 text-xs rounded-lg border transition ${
                 darkMode
                   ? 'bg-gray-800 border-gray-700 text-gray-200 hover:bg-gray-700'
                   : 'bg-gray-100 border-gray-300 text-gray-800 hover:bg-gray-200'
@@ -356,20 +360,20 @@ export default function ChatPage() {
             </button>
             <button
               onClick={handleNewChat}
-              className="md:hidden px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg"
+              className="md:hidden px-2.5 py-1.5 text-xs bg-blue-600 text-white rounded-lg"
             >
               + New
             </button>
             <button
               onClick={handleLogout}
-              className="px-3 py-1.5 text-xs bg-red-600/20 text-red-500 hover:bg-red-600/30 rounded-lg transition"
+              className="px-2.5 md:px-3 py-1.5 text-xs bg-red-600/20 text-red-500 hover:bg-red-600/30 rounded-lg transition"
             >
               Logout
             </button>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 max-w-4xl w-full mx-auto">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 space-y-4 max-w-4xl w-full mx-auto">
           {messages.length === 0 ? (
             <div className="text-center text-gray-400 mt-20">
               <h2 className="text-2xl font-semibold mb-2">How can I help you today?</h2>
@@ -379,20 +383,20 @@ export default function ChatPage() {
             messages.map((msg, idx) => {
               const isUser = msg.sender === 'user';
               return (
-                <div key={idx} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                <div key={idx} className={`flex min-w-0 ${isUser ? 'justify-end' : 'justify-start'}`}>
                   <div
-                    className={`max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
+                    className={`min-w-0 max-w-[90%] sm:max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed break-words ${
                       isUser
                         ? 'bg-blue-600 text-white rounded-br-none whitespace-pre-wrap'
                         : darkMode
-                        ? 'bg-gray-800 text-gray-100 border border-gray-700 rounded-bl-none prose prose-invert max-w-none'
-                        : 'bg-white text-gray-900 border border-gray-200 rounded-bl-none prose max-w-none'
+                        ? 'bg-gray-800 text-gray-100 border border-gray-700 rounded-bl-none prose prose-sm sm:prose-base prose-invert max-w-none [&_pre]:overflow-x-auto'
+                        : 'bg-white text-gray-900 border border-gray-200 rounded-bl-none prose prose-sm sm:prose-base max-w-none [&_pre]:overflow-x-auto'
                     }`}
                   >
                     {isUser ? (
                       msg.text
                     ) : (
-                      <div>
+                      <div className="min-w-0 break-words">
                         <ReactMarkdown>{msg.text}</ReactMarkdown>
                         <div className="flex items-center gap-2 mt-2 pt-1.5 border-t border-gray-700/40 text-xs">
                           <button
@@ -452,15 +456,17 @@ export default function ChatPage() {
 
         <form
           onSubmit={handleSend}
-          className={`p-4 border-t ${darkMode ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200'}`}
+          className={`p-3 sm:p-4 border-t ${
+            darkMode ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200'
+          }`}
         >
-          <div className="max-w-4xl mx-auto flex gap-3">
+          <div className="max-w-4xl mx-auto flex gap-2 sm:gap-3">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask anything..."
-              className={`flex-1 p-3 rounded-xl border focus:outline-none focus:border-blue-500 text-sm ${
+              className={`min-w-0 flex-1 p-3 rounded-xl border focus:outline-none focus:border-blue-500 text-sm ${
                 darkMode
                   ? 'bg-gray-800 border-gray-700 text-white'
                   : 'bg-gray-100 border-gray-300 text-gray-900'
@@ -469,7 +475,7 @@ export default function ChatPage() {
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 rounded-xl font-medium text-sm transition"
+              className="px-4 sm:px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 rounded-xl font-medium text-sm transition shrink-0"
             >
               Send
             </button>
