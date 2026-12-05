@@ -71,7 +71,8 @@ io.on('connection', (socket) => {
 
       chat.messages.push({ sender: 'user', text: message });
 
-      const aiReplyText = await generateAIReply(message, category);
+      // Pichhle messages (history) ke saath AI reply generate karein
+      const aiReplyText = await generateAIReply(message, category, chat.messages);
       chat.messages.push({ sender: 'ai', text: aiReplyText });
 
       await chat.save();

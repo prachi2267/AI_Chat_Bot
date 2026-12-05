@@ -7,13 +7,34 @@ const MODELS = [
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const generateAIReply = async (prompt, category = 'general') => {
+const formatHistoryForGemini = (history = []) => {
+  if (!Array.isArray(history)) return [];
+  // Last 10 messages context ke liye lete hain
+  return history
+    .slice(-10)
+    .filter((msg) => msg && typeof msg.text === 'string' && msg.text.trim().length > 0)
+    .map((msg) => ({
+      role: msg.sender === 'ai' ? 'model' : 'user',
+      parts: [{ text: msg.text }],
+    }));
+};
+
+const generateAIReply = async (prompt, category = 'general', history = []) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is missing in environment variables');
   }
 
   const systemInstruction = `You are a helpful AI assistant. Respond in a ${category} tone.`;
+  const formattedHistory = formatHistoryForGemini(history);
+
+  // Agar history ka aakhiri message already current user prompt hai toh duplicate na ho
+  const lastHist = formattedHistory[formattedHistory.length - 1];
+  const contents =
+    lastHist && lastHist.role === 'user' && lastHist.parts[0]?.text === prompt
+      ? formattedHistory
+      : [...formattedHistory, { role: 'user', parts: [{ text: prompt }] }];
+
   let lastError = 'AI API request failed';
 
   for (const model of MODELS) {
@@ -25,12 +46,10 @@ const generateAIReply = async (prompt, category = 'general') => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [{ text: `${systemInstruction}\n\nUser: ${prompt}` }],
-                },
-              ],
+              systemInstruction: {
+                parts: [{ text: systemInstruction }],
+              },
+              contents,
             }),
           }
         );
