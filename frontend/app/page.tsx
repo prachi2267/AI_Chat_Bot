@@ -29,6 +29,8 @@ export default function ChatPage() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -135,6 +137,46 @@ export default function ChatPage() {
     setSidebarOpen(false);
   };
 
+  const handleDeleteChat = async (e: React.MouseEvent, chatId: string) => {
+    e.stopPropagation();
+    if (deletingChatId) return;
+
+    setDeletingChatId(chatId);
+    try {
+      await API.delete(`/chat/${chatId}`);
+      const remaining = chats.filter((c) => c._id !== chatId);
+      setChats(remaining);
+
+      if (activeChatId === chatId) {
+        if (remaining.length > 0) {
+          setActiveChatId(remaining[0]._id);
+          setMessages(remaining[0].messages || []);
+          setCategory(remaining[0].category || 'general');
+        } else {
+          setActiveChatId(null);
+          setMessages([]);
+          setCategory('general');
+        }
+      }
+    } catch (err) {
+      console.error('Failed to delete chat:', err);
+    } finally {
+      setDeletingChatId(null);
+    }
+  };
+
+  const handleCopyMessage = async (text: string, index: number) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIndex(index);
+      setTimeout(() => {
+        setCopiedIndex((prev) => (prev === index ? null : prev));
+      }, 1500);
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  };
+
   const handleRenameBot = () => {
     const newName = prompt('Enter custom chatbot name:', botName);
     if (newName && newName.trim()) {
@@ -233,10 +275,10 @@ export default function ChatPage() {
             <p className="text-xs text-gray-500">No previous chats</p>
           ) : (
             chats.map((chat) => (
-              <button
+              <div
                 key={chat._id}
                 onClick={() => handleSelectChat(chat)}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-sm truncate transition ${
+                className={`group flex items-center justify-between gap-2 w-full text-left px-3 py-2.5 rounded-lg text-sm cursor-pointer transition ${
                   activeChatId === chat._id
                     ? darkMode
                       ? 'bg-gray-800 text-blue-400 font-medium'
@@ -246,8 +288,17 @@ export default function ChatPage() {
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                {chat.title || 'Untitled Chat'}
-              </button>
+                <span className="truncate flex-1">{chat.title || 'Untitled Chat'}</span>
+                <button
+                  type="button"
+                  onClick={(e) => handleDeleteChat(e, chat._id)}
+                  disabled={deletingChatId === chat._id}
+                  title="Delete chat"
+                  className="text-xs text-gray-400 hover:text-red-400 px-1 py-0.5 rounded transition shrink-0"
+                >
+                  {deletingChatId === chat._id ? '...' : '🗑️'}
+                </button>
+              </div>
             ))
           )}
         </div>
@@ -367,6 +418,14 @@ export default function ChatPage() {
                             title="Not helpful"
                           >
                             👎
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyMessage(msg.text, idx)}
+                            className="px-2 py-0.5 rounded text-gray-400 hover:text-gray-200 hover:bg-gray-700/40 transition"
+                            title="Copy response"
+                          >
+                            {copiedIndex === idx ? 'Copied!' : 'Copy'}
                           </button>
                         </div>
                       </div>

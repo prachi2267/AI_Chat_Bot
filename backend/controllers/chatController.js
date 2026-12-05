@@ -5,28 +5,33 @@ const { generateAIReply } = require('../services/aiService');
 const sendMessage = async (req, res) => {
   try {
     const { message, chatId, category = 'general' } = req.body;
+    const userId = req.user?._id || req.user?.id;
 
     if (!message || !message.trim()) {
       return res.status(400).json({ message: 'Message cannot be empty' });
     }
 
+    if (!userId) {
+      return res.status(401).json({ message: 'User not authorized' });
+    }
+
     let chat;
     if (chatId) {
-      chat = await Chat.findOne({ _id: chatId, userId: req.user._id });
+      chat = await Chat.findOne({ _id: chatId, userId });
     }
 
     if (!chat) {
       chat = await Chat.create({
-        userId: req.user._id,
+        userId,
         title: message.slice(0, 40),
         category,
-        messages: []
+        messages: [],
       });
     }
 
     chat.messages.push({ sender: 'user', text: message });
 
-    const aiReplyText = await generateAIReply(message, category);
+    const aiReplyText = await generateAIReply(message, category, chat.messages);
     chat.messages.push({ sender: 'ai', text: aiReplyText });
 
     await chat.save();
@@ -35,7 +40,7 @@ const sendMessage = async (req, res) => {
       chatId: chat._id,
       title: chat.title,
       reply: aiReplyText,
-      messages: chat.messages
+      messages: chat.messages,
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -45,11 +50,31 @@ const sendMessage = async (req, res) => {
 // @route GET /api/chat/history
 const getChatHistory = async (req, res) => {
   try {
-    const chats = await Chat.find({ userId: req.user._id }).sort({ updatedAt: -1 });
+    const userId = req.user?._id || req.user?.id;
+    const chats = await Chat.find({ userId }).sort({ updatedAt: -1 });
     res.json(chats);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-module.exports = { sendMessage, getChatHistory };
+// @route DELETE /api/chat/:id
+const deleteChat = async (req, res) => {
+  try {
+    const userId = req.user?._id || req.user?.id;
+    const deleted = await Chat.findOneAndDelete({
+      _id: req.params.id,
+      userId,
+    });
+
+    if (!deleted) {
+      return res.status(404).json({ message: 'Chat not found' });
+    }
+
+    res.json({ message: 'Chat deleted successfully', id: req.params.id });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { sendMessage, getChatHistory, deleteChat };
