@@ -17,9 +17,13 @@ export default function LoginPage() {
     try {
       const { data } = await API.post('/auth/login', formData);
       localStorage.setItem('token', data.token);
-      if (data.user) {
-        localStorage.setItem('user', JSON.stringify(data.user));
-      }
+      const userData = data.user || {
+        _id: data._id,
+        name: data.name,
+        email: data.email,
+        preferences: data.preferences,
+      };
+      localStorage.setItem('user', JSON.stringify(userData));
       router.push('/');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Invalid credentials!');

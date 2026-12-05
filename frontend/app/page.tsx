@@ -34,6 +34,24 @@ export default function ChatPage() {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
 
+  const getUserId = (): string | null => {
+    try {
+      const userStr = localStorage.getItem('user');
+      if (userStr) {
+        const userObj = JSON.parse(userStr);
+        if (userObj?._id || userObj?.id) return userObj._id || userObj.id;
+      }
+      const token = localStorage.getItem('token');
+      if (token) {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        return payload?.id || payload?._id || null;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
   const fetchHistory = async () => {
     try {
       const { data } = await API.get('/chat/history');
@@ -138,15 +156,7 @@ export default function ChatPage() {
     if (!input.trim() || loading) return;
 
     const userText = input.trim();
-    const userStr = localStorage.getItem('user');
-    let userObj: any = null;
-    try {
-      userObj = userStr ? JSON.parse(userStr) : null;
-    } catch {
-      userObj = null;
-    }
-
-    const userId = userObj?._id || userObj?.id;
+    const userId = getUserId();
 
     setInput('');
     setMessages((prev) => [...prev, { sender: 'user', text: userText }]);
